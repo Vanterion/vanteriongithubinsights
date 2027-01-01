@@ -35,7 +35,7 @@ async function mockGitHub(page, options = {}) {
   await page.route("https://api.github.com/**", async route => {
     const url = new URL(route.request().url());
     if (url.pathname.startsWith("/users/") && url.pathname.endsWith("/repos")) {
-      await route.fulfill({ status: options.repoStatus || 200, json: repositories });
+      await route.fulfill({ status: options.repoStatus || 200, json: options.repositories ?? repositories });
       return;
     }
     if (url.pathname === "/search/issues") {
@@ -104,6 +104,24 @@ test("renders API errors as text and keeps the form usable", async ({ page }) =>
   await mockGitHub(page, { profileStatus: 404 });
   await page.goto("/");
   await expect(page.locator("#status-text")).toHaveText("GitHub user or resource was not found.");
+  await expect(page.getByRole("button", { name: /analyze/i })).toBeEnabled();
+});
+
+test("rejects malformed repository records without crashing the page", async ({ page }) => {
+  await mockGitHub(page, { repositories: [null] });
+  await page.goto("/");
+  await expect(page.locator("#status-text")).toHaveText(
+    "GitHub returned data in an unexpected format. Please retry."
+  );
+  await expect(page.getByRole("button", { name: /analyze/i })).toBeEnabled();
+});
+
+test("rejects malformed pull request records without crashing the page", async ({ page }) => {
+  await mockGitHub(page, { pullRequests: [null] });
+  await page.goto("/");
+  await expect(page.locator("#status-text")).toHaveText(
+    "GitHub returned data in an unexpected format. Please retry."
+  );
   await expect(page.getByRole("button", { name: /analyze/i })).toBeEnabled();
 });
 
