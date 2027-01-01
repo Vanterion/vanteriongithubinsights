@@ -19,6 +19,34 @@ const pullRequestsNode = document.querySelector("#pull-requests");
 const repoCountNode = document.querySelector("#repo-count");
 const submitButton = form.querySelector('button[type="submit"]');
 
+function isRecord(value) {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+function hasValidUserShape(user) {
+  return isRecord(user)
+    && typeof user.login === "string"
+    && typeof user.html_url === "string"
+    && Number.isInteger(user.public_repos)
+    && user.public_repos >= 0
+    && Number.isInteger(user.followers)
+    && user.followers >= 0;
+}
+
+function hasValidRepositoryShape(repository) {
+  return isRecord(repository)
+    && typeof repository.name === "string"
+    && typeof repository.html_url === "string";
+}
+
+function hasValidPullRequestShape(item) {
+  return isRecord(item)
+    && typeof item.title === "string"
+    && typeof item.html_url === "string"
+    && Number.isInteger(item.number)
+    && typeof item.state === "string";
+}
+
 function setStatus(message, state = "ready") {
   statusText.textContent = message;
   statusNode.dataset.state = state;
@@ -287,8 +315,12 @@ async function analyze(username) {
     ]);
 
     if (sequence !== requestSequence) return;
-    if (!user || typeof user.login !== "string" || typeof user.html_url !== "string"
-      || !Array.isArray(repos) || !Array.isArray(pullRequests.items)) {
+    if (!hasValidUserShape(user)
+      || user.login.toLowerCase() !== username.toLowerCase()
+      || !Array.isArray(repos)
+      || !repos.every(hasValidRepositoryShape)
+      || !Array.isArray(pullRequests.items)
+      || !pullRequests.items.every(hasValidPullRequestShape)) {
       throw new Error("GitHub returned data in an unexpected format. Please retry.");
     }
 
