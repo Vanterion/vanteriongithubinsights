@@ -5,9 +5,10 @@ A lightweight, read-only dashboard for exploring public GitHub profile data.
 ## Current scope
 
 - Public profile details and follower count
-- Public repository count, stars and forks
+- Public repository count
+- Stars and forks summed from the fetched repository page
 - Recently updated public repositories
-- Public pull request activity
+- Recent public pull request activity
 - Loading, empty, timeout and API error states
 - Responsive layout and reduced-motion support
 
@@ -24,13 +25,13 @@ Open the local URL printed by the static file server.
 
 ## Tests
 
-The test suite uses Node.js built-in test runner; no third-party test dependency is required.
+The test suite uses Node.js built-in test runner; no third-party test dependency is required. GitHub Actions runs the syntax checks and unit tests for pushes and pull requests.
 
 ## Data and privacy
 
-The dashboard uses the public GitHub REST API without an access token. It does not request private repository data, write to GitHub, store credentials, or send profile data to a separate backend. API responses are cached in memory for two minutes per page session.
+The dashboard uses the public GitHub REST API without an access token. It does not request private repository data, write to GitHub, store credentials, or send profile data to a separate backend. API responses are cached in memory for two minutes, with a bounded cache.
 
-Unauthenticated GitHub API rate limits apply. The current repository list is fetched from the first 100 public repositories returned by GitHub. Private activity and authenticated Actions data are intentionally out of scope until a secure GitHub App or OAuth flow is configured.
+Unauthenticated GitHub API rate limits apply. The repository endpoint currently fetches the first 100 public repositories. The public repository count is taken from the profile endpoint, while star and fork totals are explicitly limited to the fetched repository page; they are not represented as account-wide totals when more than 100 repositories exist.
 
 ## Deployment
 
