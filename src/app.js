@@ -208,8 +208,12 @@ function renderError(error) {
   setStatus(message, "error");
   const errorNode = document.createElement("p");
   errorNode.className = "error-state";
-  errorNode.textContent = "No dashboard data was changed. Check the username or try again later.";
+  errorNode.textContent = "No current profile data is available. Check the username or try again later.";
   profileNode.replaceChildren(errorNode);
+  metricsNode.replaceChildren();
+  repositoriesNode.replaceChildren();
+  pullRequestsNode.replaceChildren();
+  repoCountNode.textContent = "0 REPOSITORIES";
 }
 
 async function analyze(username) {
