@@ -1,3 +1,5 @@
+import { isValidGitHubUsername, summarizeRepositories } from "./metrics.js";
+
 const API = "https://api.github.com";
 const CACHE_TTL = 120_000;
 const cache = new Map();
@@ -112,16 +114,12 @@ function renderProfile(user) {
 }
 
 function renderMetrics(user, repos) {
-  const totals = repos.reduce((result, repo) => {
-    result.stars += repo.stargazers_count || 0;
-    result.forks += repo.forks_count || 0;
-    return result;
-  }, { stars: 0, forks: 0 });
+  const totals = summarizeRepositories(repos);
 
   const metrics = [
     ["PUBLIC REPOSITORIES", formatNumber(user.public_repos), "Visible public repositories"],
-    ["TOTAL STARS", formatNumber(totals.stars), "Across fetched public repositories"],
-    ["TOTAL FORKS", formatNumber(totals.forks), "Across fetched public repositories"],
+    ["TOTAL STARS", formatNumber(totals.stars), `Across ${formatNumber(totals.count)} fetched repositories`],
+    ["TOTAL FORKS", formatNumber(totals.forks), `Across ${formatNumber(totals.count)} fetched repositories`],
     ["FOLLOWERS", formatNumber(user.followers), "Public profile followers"]
   ];
 
@@ -252,7 +250,7 @@ async function analyze(username) {
 form.addEventListener("submit", event => {
   event.preventDefault();
   const username = usernameInput.value.trim();
-  if (!/^[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,37}[a-zA-Z0-9])?$/.test(username)) {
+  if (!isValidGitHubUsername(username)) {
     renderError(new Error("Enter a valid GitHub username."));
     return;
   }
