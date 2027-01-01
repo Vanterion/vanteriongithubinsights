@@ -1,0 +1,13 @@
+{
+  "name": "vanterion-github-insights",
+  "private": true,
+  "version": "0.1.0",
+  "description": "A read-only dashboard for public GitHub profile and repository insights.",
+  "scripts": {
+    "check": "node --check src/app.js",
+    "test": "npm run check"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
