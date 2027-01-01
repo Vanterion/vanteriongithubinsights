@@ -241,7 +241,9 @@ function renderPullRequests(items) {
     const title = safeExternalLink(item.html_url, item.title, "activity-title");
     const meta = document.createElement("p");
     meta.className = "activity-meta";
-    const repoName = item.repository_url.split("/").slice(-2).join("/");
+    const repoName = typeof item.repository_url === "string"
+      ? item.repository_url.split("/").slice(-2).join("/") || "Repository unavailable"
+      : "Repository unavailable";
     meta.textContent = `#${item.number} · ${repoName} · ${relativeDate(item.updated_at)}`;
     const state = document.createElement("span");
     state.className = "activity-state";
@@ -285,7 +287,8 @@ async function analyze(username) {
     ]);
 
     if (sequence !== requestSequence) return;
-    if (!Array.isArray(repos) || !Array.isArray(pullRequests.items)) {
+    if (!user || typeof user.login !== "string" || typeof user.html_url !== "string"
+      || !Array.isArray(repos) || !Array.isArray(pullRequests.items)) {
       throw new Error("GitHub returned data in an unexpected format. Please retry.");
     }
 
@@ -297,6 +300,7 @@ async function analyze(username) {
     updatedAt.textContent = `UPDATED ${new Date().toLocaleTimeString()}`;
   } catch (error) {
     if (sequence !== requestSequence) return;
+    controller.abort();
     if (error.name === "AbortError") {
       renderError(new Error("The request timed out. Check your connection and retry."));
     } else {
@@ -315,6 +319,11 @@ form.addEventListener("submit", event => {
   event.preventDefault();
   const username = usernameInput.value.trim();
   if (!isValidGitHubUsername(username)) {
+    requestSequence += 1;
+    activeController?.abort();
+    activeController = null;
+    submitButton.disabled = false;
+    updatedAt.textContent = "";
     renderError(new Error("Enter a valid GitHub username."));
     return;
   }
