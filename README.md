@@ -22,6 +22,10 @@ npx serve .
 
 Open the local URL printed by the static file server.
 
+## Tests
+
+The test suite uses Node.js built-in test runner; no third-party test dependency is required.
+
 ## Data and privacy
 
 The dashboard uses the public GitHub REST API without an access token. It does not request private repository data, write to GitHub, store credentials, or send profile data to a separate backend. API responses are cached in memory for two minutes per page session.
