@@ -68,9 +68,10 @@ test("loads profile, repository metrics and pull request activity", async ({ pag
   await page.goto("/");
   await expect(page.locator("#status-text")).toHaveText("Profile data loaded successfully.");
   await expect(page.locator("#profile")).toContainText("@Vanterion");
-  await expect(page.locator("#metrics")).toContainText("12");
   await expect(page.locator("#metrics")).toContainText("16");
+  await expect(page.locator("#metrics")).toContainText("4");
   await expect(page.locator("#repositories")).toContainText("insights");
+  await expect(page.locator("#repositories")).toContainText("12");
   await expect(page.locator("#pull-requests")).toContainText("Improve dashboard tests");
 });
 
