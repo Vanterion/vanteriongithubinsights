@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#101010">
+    <meta name="description" content="A read-only dashboard for exploring public GitHub profile and repository activity.">
+    <title>GitHub Insights — Vanterion</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/src/styles.css">
+    <script type="module" src="/src/app.js"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="topbar">
+      <a class="wordmark" href="/" aria-label="GitHub Insights home">
+        <span class="mark" aria-hidden="true">G</span>
+        <span>GITHUB <span class="muted">INSIGHTS</span></span>
+      </a>
+      <span class="topbar-note">PUBLIC DATA / READ ONLY</span>
+    </header>
+
+    <main id="main">
+      <section class="intro">
+        <p class="eyebrow">PROFILE ANALYTICS <span class="eyebrow-line"></span> 01</p>
+        <div class="intro-row">
+          <div>
+            <h1>Activity,<br><span class="heading-muted">without the noise.</span></h1>
+            <p class="intro-copy">A clear view of public repositories, contributions and project activity. No inflated numbers. No fabricated signals.</p>
+          </div>
+          <form id="lookup-form" class="lookup" novalidate>
+            <label for="username">GITHUB USERNAME</label>
+            <div class="lookup-control">
+              <span aria-hidden="true">@</span>
+              <input id="username" name="username" value="Vanterion" autocomplete="off" spellcheck="false" maxlength="39" required>
+              <button type="submit">ANALYZE <span aria-hidden="true">↗</span></button>
+            </div>
+            <p class="lookup-hint">Public GitHub data only. Private activity is not included.</p>
+          </form>
+        </div>
+      </section>
+
+      <section id="status" class="status" role="status" aria-live="polite">
+        <span class="status-dot"></span>
+        <span id="status-text">Ready to analyze a profile.</span>
+        <span id="updated-at" class="status-time"></span>
+      </section>
+
+      <section id="profile" class="profile-section" aria-label="GitHub profile">
+        <div class="profile-placeholder">Enter a GitHub username to load public profile data.</div>
+      </section>
+
+      <section class="metrics-section" aria-labelledby="metrics-title">
+        <div class="section-heading">
+          <div><p class="eyebrow">01 / OVERVIEW</p><h2 id="metrics-title">Profile metrics</h2></div>
+          <span class="section-note">LIVE FROM GITHUB API</span>
+        </div>
+        <div id="metrics" class="metrics-grid">
+          <div class="metric"><span class="metric-label">PUBLIC REPOSITORIES</span><strong>—</strong><span class="metric-foot">Awaiting data</span></div>
+          <div class="metric"><span class="metric-label">TOTAL STARS</span><strong>—</strong><span class="metric-foot">Across public repositories</span></div>
+          <div class="metric"><span class="metric-label">TOTAL FORKS</span><strong>—</strong><span class="metric-foot">Across public repositories</span></div>
+          <div class="metric"><span class="metric-label">FOLLOWERS</span><strong>—</strong><span class="metric-foot">Public profile</span></div>
+        </div>
+      </section>
+
+      <section class="content-section" aria-label="Repository and pull request activity">
+        <div class="content-column">
+          <div class="section-heading">
+            <div><p class="eyebrow">02 / PROJECTS</p><h2>Recently updated</h2></div>
+            <span id="repo-count" class="section-note">0 REPOSITORIES</span>
+          </div>
+          <div id="repositories" class="repository-list">
+            <p class="empty-state">Repository data will appear here.</p>
+          </div>
+        </div>
+        <aside class="content-column activity-column">
+          <div class="section-heading">
+            <div><p class="eyebrow">03 / CONTRIBUTIONS</p><h2>Pull requests</h2></div>
+            <span class="section-note">PUBLIC</span>
+          </div>
+          <div id="pull-requests" class="activity-list">
+            <p class="empty-state">Pull request activity will appear here.</p>
+          </div>
+        </aside>
+      </section>
+
+      <footer class="footer">
+        <span>GITHUB INSIGHTS <span class="muted">/ VANterion</span></span>
+        <span>DATA PROVIDED BY THE GITHUB REST API</span>
+      </footer>
+    </main>
+  </body>
+</html>
