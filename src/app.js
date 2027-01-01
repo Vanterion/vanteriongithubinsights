@@ -2,7 +2,11 @@ import { isValidGitHubUsername, summarizeRepositories } from "./metrics.js";
 
 const API = "https://api.github.com";
 const CACHE_TTL = 120_000;
+const MAX_CACHE_ENTRIES = 50;
 const cache = new Map();
+let activeController = null;
+let requestSequence = 0;
+
 const form = document.querySelector("#lookup-form");
 const usernameInput = document.querySelector("#username");
 const statusText = document.querySelector("#status-text");
@@ -13,6 +17,7 @@ const metricsNode = document.querySelector("#metrics");
 const repositoriesNode = document.querySelector("#repositories");
 const pullRequestsNode = document.querySelector("#pull-requests");
 const repoCountNode = document.querySelector("#repo-count");
+const submitButton = form.querySelector('button[type="submit"]');
 
 function setStatus(message, state = "ready") {
   statusText.textContent = message;
@@ -37,7 +42,25 @@ function relativeDate(value) {
 
 function safeExternalLink(url, label, className = "") {
   const link = document.createElement("a");
-  link.href = url;
+  let parsedUrl;
+
+  try {
+    parsedUrl = new URL(url);
+  } catch {
+    const fallback = document.createElement("span");
+    fallback.textContent = label;
+    fallback.className = className;
+    return fallback;
+  }
+
+  if (parsedUrl.protocol !== "https:" || parsedUrl.hostname !== "github.com") {
+    const fallback = document.createElement("span");
+    fallback.textContent = label;
+    fallback.className = className;
+    return fallback;
+  }
+
+  link.href = parsedUrl.href;
   link.textContent = label;
   link.className = className;
   link.target = "_blank";
@@ -47,7 +70,12 @@ function safeExternalLink(url, label, className = "") {
 
 async function request(path, signal) {
   const cached = cache.get(path);
-  if (cached && Date.now() - cached.time < CACHE_TTL) return cached.value;
+  if (cached && Date.now() - cached.time < CACHE_TTL) {
+    cache.delete(path);
+    cache.set(path, cached);
+    return cached.value;
+  }
+  if (cached) cache.delete(path);
 
   const response = await fetch(`${API}${path}`, {
     headers: {
@@ -61,7 +89,7 @@ async function request(path, signal) {
     let detail = "";
     try {
       const body = await response.json();
-      detail = body.message || "";
+      detail = typeof body.message === "string" ? body.message : "";
     } catch {
       detail = "";
     }
@@ -75,8 +103,17 @@ async function request(path, signal) {
     throw new Error(detail || `GitHub API returned HTTP ${response.status}.`);
   }
 
-  const value = await response.json();
+  let value;
+  try {
+    value = await response.json();
+  } catch {
+    throw new Error("GitHub returned an unreadable response. Please retry.");
+  }
+
   cache.set(path, { time: Date.now(), value });
+  if (cache.size > MAX_CACHE_ENTRIES) {
+    cache.delete(cache.keys().next().value);
+  }
   return value;
 }
 
@@ -86,7 +123,14 @@ function renderProfile(user) {
 
   const avatar = document.createElement("img");
   avatar.className = "avatar";
-  avatar.src = user.avatar_url;
+  try {
+    const avatarUrl = new URL(user.avatar_url);
+    if (avatarUrl.protocol === "https:" && avatarUrl.hostname === "avatars.githubusercontent.com") {
+      avatar.src = avatarUrl.href;
+    }
+  } catch {
+    // Leave the avatar empty when GitHub does not provide a valid image URL.
+  }
   avatar.alt = `${user.login} profile avatar`;
   avatar.width = 76;
   avatar.height = 76;
@@ -115,11 +159,10 @@ function renderProfile(user) {
 
 function renderMetrics(user, repos) {
   const totals = summarizeRepositories(repos);
-
   const metrics = [
-    ["PUBLIC REPOSITORIES", formatNumber(user.public_repos), "Visible public repositories"],
-    ["TOTAL STARS", formatNumber(totals.stars), `Across ${formatNumber(totals.count)} fetched repositories`],
-    ["TOTAL FORKS", formatNumber(totals.forks), `Across ${formatNumber(totals.count)} fetched repositories`],
+    ["PUBLIC REPOSITORIES", formatNumber(user.public_repos), "Total reported by GitHub"],
+    ["STARS (FETCHED)", formatNumber(totals.stars), `Across ${formatNumber(totals.count)} fetched repositories`],
+    ["FORKS (FETCHED)", formatNumber(totals.forks), `Across ${formatNumber(totals.count)} fetched repositories`],
     ["FOLLOWERS", formatNumber(user.followers), "Public profile followers"]
   ];
 
@@ -140,11 +183,16 @@ function renderMetrics(user, repos) {
 }
 
 function renderRepositories(repos) {
-  const sorted = [...repos].sort((a, b) => new Date(b.updated_at) - new Date(a.updated_at)).slice(0, 8);
-  repoCountNode.textContent = `${formatNumber(repos.length)} REPOSITORIES`;
+  const sorted = [...repos]
+    .sort((a, b) => new Date(b.updated_at) - new Date(a.updated_at))
+    .slice(0, 8);
+  repoCountNode.textContent = `${formatNumber(repos.length)} FETCHED`;
 
   if (!sorted.length) {
-    repositoriesNode.innerHTML = '<p class="empty-state">No public repositories were found.</p>';
+    const empty = document.createElement("p");
+    empty.className = "empty-state";
+    empty.textContent = "No public repositories were found.";
+    repositoriesNode.replaceChildren(empty);
     return;
   }
 
@@ -179,7 +227,10 @@ function renderRepositories(repos) {
 
 function renderPullRequests(items) {
   if (!items.length) {
-    pullRequestsNode.innerHTML = '<p class="empty-state">No public pull requests found for this account.</p>';
+    const empty = document.createElement("p");
+    empty.className = "empty-state";
+    empty.textContent = "No public pull requests found for this account.";
+    pullRequestsNode.replaceChildren(empty);
     return;
   }
 
@@ -194,7 +245,7 @@ function renderPullRequests(items) {
     meta.textContent = `#${item.number} · ${repoName} · ${relativeDate(item.updated_at)}`;
     const state = document.createElement("span");
     state.className = "activity-state";
-    state.textContent = item.pull_request.merged_at ? "MERGED" : item.state.toUpperCase();
+    state.textContent = item.pull_request?.merged_at ? "MERGED" : String(item.state || "unknown").toUpperCase();
     article.append(title, meta, state);
     fragment.append(article);
   }
@@ -211,15 +262,19 @@ function renderError(error) {
   metricsNode.replaceChildren();
   repositoriesNode.replaceChildren();
   pullRequestsNode.replaceChildren();
-  repoCountNode.textContent = "0 REPOSITORIES";
+  repoCountNode.textContent = "0 FETCHED";
 }
 
 async function analyze(username) {
+  activeController?.abort();
   const controller = new AbortController();
+  activeController = controller;
+  const sequence = ++requestSequence;
   const timeout = window.setTimeout(() => controller.abort(), 12_000);
+
   setStatus(`Fetching public data for @${username}…`, "loading");
   updatedAt.textContent = "";
-  form.querySelector("button").disabled = true;
+  submitButton.disabled = true;
 
   try {
     const encoded = encodeURIComponent(username);
@@ -229,13 +284,19 @@ async function analyze(username) {
       request(`/search/issues?q=author:${encoded}+type:pr&sort=updated&order=desc&per_page=8`, controller.signal)
     ]);
 
+    if (sequence !== requestSequence) return;
+    if (!Array.isArray(repos) || !Array.isArray(pullRequests.items)) {
+      throw new Error("GitHub returned data in an unexpected format. Please retry.");
+    }
+
     renderProfile(user);
     renderMetrics(user, repos);
     renderRepositories(repos);
-    renderPullRequests(pullRequests.items || []);
+    renderPullRequests(pullRequests.items);
     setStatus("Profile data loaded successfully.", "success");
     updatedAt.textContent = `UPDATED ${new Date().toLocaleTimeString()}`;
   } catch (error) {
+    if (sequence !== requestSequence) return;
     if (error.name === "AbortError") {
       renderError(new Error("The request timed out. Check your connection and retry."));
     } else {
@@ -243,7 +304,10 @@ async function analyze(username) {
     }
   } finally {
     window.clearTimeout(timeout);
-    form.querySelector("button").disabled = false;
+    if (sequence === requestSequence) {
+      submitButton.disabled = false;
+      activeController = null;
+    }
   }
 }
 
