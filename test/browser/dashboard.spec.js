@@ -85,12 +85,12 @@ test("searches another valid username", async ({ page }) => {
 
 test("rejects invalid usernames without starting a GitHub request", async ({ page }) => {
   let apiRequests = 0;
-  await page.route("https://api.github.com/**", async route => {
-    apiRequests += 1;
-    await route.fulfill({ status: 200, json: profile });
+  await mockGitHub(page);
+  page.on("request", request => {
+    if (request.url().startsWith("https://api.github.com/")) apiRequests += 1;
   });
   await page.goto("/");
-  await expect(page.locator("#status-text")).toContainText("GitHub user or resource was not found.");
+  await expect(page.locator("#status-text")).toHaveText("Profile data loaded successfully.");
   const initialCount = apiRequests;
   await page.locator("#username").fill("-invalid");
   await page.getByRole("button", { name: /analyze/i }).click();
