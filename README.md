@@ -25,7 +25,17 @@ Open the local URL printed by the static file server.
 
 ## Tests
 
-The test suite uses Node.js built-in test runner; no third-party test dependency is required. GitHub Actions runs the syntax checks and unit tests for pushes and pull requests.
+The unit suite uses Node.js built-in test runner and has no third-party dependency. Browser smoke tests use Playwright with Chromium; CI installs the runner and browser before executing them. The browser suite covers initial data rendering, username lookup, invalid input, API errors, a 320px viewport, and safe rendering of untrusted API text.
+
+To run browser tests locally, install the runner and browser first:
+
+```sh
+npm install --no-save @playwright/test
+npx playwright install chromium
+npm run test:e2e
+```
+
+GitHub Actions runs syntax checks, unit tests, and browser tests for pushes and pull requests.
 
 ## Data and privacy
 
