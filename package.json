@@ -5,7 +5,7 @@
   "description": "A read-only dashboard for public GitHub profile and repository insights.",
   "scripts": {
     "check": "node --check src/app.js && node --check src/metrics.js && node --check test/metrics.test.js",
-    "test": "npm run check && node --test",
+    "test": "npm run check && node --test test/*.test.js",
     "test:e2e": "playwright test"
   },
   "engines": {
